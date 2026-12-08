@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C&amp;P Bingo</title>
+<meta name="claude:search" content="A digital 90-ball bingo (Danish banko) game for a team event of about 90 people. Players tap their pre-assigned plate number and get an interactive bingo plate with 3 rows and 15 numbers to mark on their phone. A host screen for the big screen enters drawn numbers or draws a random one, shows a 1-90 board and a panel of six game-show hosts, and verifies winning plates by plate number. Clean white and blue corporate look.">
+<style>
+/* VOICE: a festive company game night in a clean corporate brand: white, blue, calm and readable
+   IDEA: the printed banko plate and the bingo hall's number board
+   PICTURE: the plate itself (players); the big ball, host panel and 1-90 board (host screen)
+   COLOUR/TYPE: TDC NET palette - logo blue, night, ocean, sky, sand, rooftop red; Arial/Helvetica bold; no shadows, no gradients
+   LAYOUT: one view at a time on the hash: list, plate-N, host */
+:root{--logo:#3755D7;--night:#19285F;--ocean:#73A0E1;--sky:#BED7F5;--sand:#F0DCC8;--brown:#503C3C;--red:#D25555;--green:#5AAA78;--grey:#787878;--white:#fff;
+color-scheme:light;--font:"TDC NET","TDC NET Office",Arial,Helvetica,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--white);color:var(--night);font:16px/1.5 var(--font);overflow-x:clip;min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ocean);outline-offset:2px}
+.view{display:none;padding:clamp(20px,4vw,48px) max(4vw,16px);max-width:1240px;margin:0 auto}
+.view.on{display:block}
+h1{font-weight:700;font-size:clamp(32px,5.5vw,52px);line-height:1.08;margin:0;color:var(--logo);text-wrap:balance}
+.sub{margin:10px 0 0;font-size:18px}
+.small{font-size:14px;color:var(--grey)}
+a{color:var(--logo)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 22px;border-radius:999px;border:0;background:var(--logo);color:var(--white);font-weight:700;white-space:nowrap}
+.btn.ghost{background:var(--white);color:var(--logo);box-shadow:inset 0 0 0 2px var(--logo)}
+.btn.warn{background:var(--red);color:var(--white);box-shadow:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- LIST -->
+<style>
+.chipbar{display:inline-flex;gap:6px;margin-bottom:18px}
+.chipbar span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--white);background:var(--logo)}
+.chipbar span:nth-child(2){background:var(--red)}.chipbar span:nth-child(3){background:var(--night)}
+.nums{list-style:none;padding:0;margin:28px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:8px}
+.nums a{display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:var(--sky);color:var(--night);text-decoration:none;font-weight:700;font-size:19px}
+.nums a:hover,.nums a:focus-visible{background:var(--logo);color:var(--white)}
+.nums a.mine{background:var(--logo);color:var(--white)}
+.foot{margin-top:36px}
+</style>
+<section class="view" id="v-list">
+  <div class="chipbar" aria-hidden="true"><span>C</span><span>&amp;</span><span>P</span></div>
+  <h1>C&amp;P Bingo</h1>
+  <p class="sub">Tap the plate number you were given to open your plate.</p>
+  <ul class="nums" id="nums"></ul>
+  <p class="small foot"><a href="#host">Host screen</a></p>
+</section>
+
+<!-- PLATE -->
+<style>
+.ptop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ptop a{font-size:15px}
+.pno{font-weight:700;font-size:16px;background:var(--red);color:var(--white);border-radius:999px;padding:6px 16px;white-space:nowrap}
+.plate{margin:22px auto 0;max-width:840px;background:var(--sand);border-radius:16px;padding:clamp(6px,1.5vw,14px)}
+.grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:clamp(3px,.8vw,6px)}
+.cell{aspect-ratio:1/1.15;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:clamp(17px,4.6vw,38px);color:var(--night);background:var(--white);border:0;position:relative;padding:0}
+.cell.empty{background:transparent}
+.cell.mark::after{content:"";position:absolute;left:50%;top:50%;width:84%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--red)}
+.cell.mark span{position:relative;z-index:1;color:var(--white)}
+.cell.hit{background:var(--logo);color:var(--white)}
+.pbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:22px auto 0;max-width:840px}
+.pbar .small{max-width:52ch}
+</style>
+<section class="view" id="v-plate">
+  <div class="ptop">
+    <div><a href="#">&larr; All plates</a><h1 id="pname"></h1></div>
+    <span class="pno">C&amp;P Bingo</span>
+  </div>
+  <div class="plate"><div class="grid" id="pgrid"></div></div>
+  <div class="pbar">
+    <span class="small">Tap a number to mark it, tap again to unmark. Shout BINGO when you have the row(s) for the round.</span>
+    <button class="btn ghost" id="pclear">Clear marks</button>
+  </div>
+</section>
+
+<!-- HOST -->
+<style>
+#v-host{max-width:1500px}
+body.host{background:var(--night)}
+body.host #v-host h1{color:var(--white)}
+body.host #v-host a{color:var(--sky)}
+.hwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:clamp(16px,3vw,40px);margin-top:20px;align-items:start}
+.stagebox{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center}
+.ball{width:clamp(180px,22vw,300px);aspect-ratio:1;border-radius:50%;background:var(--white);display:grid;place-items:center;color:var(--night);font-weight:700;font-size:clamp(72px,10vw,140px);font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 14px var(--red)}
+.ball.pop{animation:pop .4s}
+.ball.spin{color:var(--ocean)}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.06)}100%{transform:scale(1)}}
+.caller{display:flex;flex-direction:column;align-items:flex-start;gap:8px;color:var(--white)}
+.quote{background:var(--white);color:var(--night);border-radius:16px;padding:12px 16px;font-weight:700;font-size:18px;line-height:1.3;max-width:28ch}
+.meta{margin:16px 0 0;color:var(--sky);font-weight:700}
+.entry{display:flex;gap:8px;margin-top:16px}
+.entry input{flex:1;min-height:48px;font-size:20px;border-radius:999px;border:2px solid var(--sky);background:var(--white);color:var(--night);padding:0 18px;width:100%}
+.rnd{width:100%;margin-top:10px;min-height:54px;font-size:19px;background:var(--red)}
+.rnd:disabled{opacity:.5;cursor:default}
+.hmsg{color:var(--sand);min-height:1.5em;margin:8px 0 0;font-size:15px}
+.rounds{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.rounds button{flex:1;min-height:44px;border-radius:999px;border:2px solid var(--ocean);background:transparent;color:var(--white);font-weight:700;white-space:nowrap}
+.rounds button.on{background:var(--white);border-color:var(--white);color:var(--night)}
+.board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px}
+.board button{aspect-ratio:1;border-radius:50%;border:0;background:#24357a;color:var(--ocean);font-weight:700;font-size:clamp(12px,1.7vw,24px);padding:0;font-variant-numeric:tabular-nums}
+.board button.d{background:var(--sky);color:var(--night)}
+.board button.last{background:var(--red);color:var(--white)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
+.tools .btn.ghost{background:transparent;color:var(--white);box-shadow:inset 0 0 0 2px var(--sky)}
+.tools .btn.warn{background:var(--red);box-shadow:none}
+.panel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:22px}
+.host-card{text-align:center;color:var(--white);font-size:14px;line-height:1.25;transition:transform .2s}
+.host-card .face{width:min(100%,64px);margin-inline:auto;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:26px;color:var(--white);overflow:hidden;margin-bottom:6px}
+.face{position:relative}.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face.pic{border-radius:12px;aspect-ratio:16/9!important}
+.host-card .face.pic{width:100%}
+.caller .face.pic{width:clamp(160px,16vw,240px);height:auto}
+.host-card b{display:block;font-size:14px}
+.host-card span{color:var(--sky);font-size:12px}
+.host-card.on{transform:translateY(-6px)}
+.host-card.on .face{box-shadow:0 0 0 5px var(--red)}
+.caller .face{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:36px;overflow:hidden}
+.verify{margin-top:32px;background:var(--white);color:var(--night);border-radius:16px;padding:clamp(16px,2.4vw,28px)}
+.verify h2{margin:0 0 4px;font-size:24px;color:var(--logo)}
+.verify .entry input{border-color:var(--logo)}
+.verdict{margin:16px 0 0;font-weight:700;font-size:clamp(22px,3vw,32px)}
+.verdict.ok{color:var(--green)}.verdict.no{color:var(--red)}
+#vplate .plate{margin:14px 0 0}
+@media(max-width:900px){.hwrap{grid-template-columns:minmax(0,1fr)}.panel{max-width:520px}}
+@media(max-width:520px){.stagebox{grid-template-columns:minmax(0,1fr);justify-items:center}}
+</style>
+<section class="view" id="v-host">
+  <div class="ptop"><div><a href="#">&larr; Plate list</a><h1>C&amp;P Bingo</h1></div></div>
+  <div class="hwrap">
+    <div>
+      <div class="stagebox">
+        <div class="ball" id="ball">&ndash;</div>
+        <div class="caller" id="caller"></div>
+      </div>
+      <p class="meta" id="hmeta"></p>
+      <form class="entry" id="hform">
+        <input id="hin" inputmode="numeric" pattern="[0-9]*" placeholder="Number drawn by hand" aria-label="Number drawn by hand" autocomplete="off">
+        <button class="btn" type="submit">Add</button>
+      </form>
+      <button class="btn rnd" id="rnd" type="button">Draw random number</button>
+      <p class="hmsg" id="hmsg"></p>
+      <div class="rounds" id="rounds">
+        <button data-r="1">1 row</button><button data-r="2">2 rows</button><button data-r="3">Full plate</button>
+      </div>
+      <div class="panel" id="panel"></div>
+    </div>
+    <div>
+      <div class="board" id="board"></div>
+      <div class="tools">
+        <button class="btn ghost" id="undo">Undo last</button>
+        <button class="btn ghost" id="reset">New game</button>
+      </div>
+    </div>
+  </div>
+  <div class="verify">
+    <h2>Check a BINGO</h2>
+    <form class="entry" id="vform">
+      <input id="vin" inputmode="numeric" pattern="[0-9]*" placeholder="Plate number" aria-label="Plate number" autocomplete="off">
+      <button class="btn" type="submit">Check</button>
+    </form>
+    <div id="vplate"></div>
+  </div>
+</section>
+
+<script>
+{
+const PLATES=90;
+const SALT=20261207;
+/* Host panel: images are the locked Higgsfield character designs; the letter shows if an image cannot load. */
+const HOSTS=[
+  {id:"christian",name:"Christian",role:"Game host",col:"#D25555",img:"https://d8j0ntlcm91z4.cloudfront.net/user_3LxoqJX4vkroFDfsJI7A76gV5qv/hf_20261112_140603_4470c47e-fef2-4c12-9060-3422459b7bb9.png",line:"By the rules!"},
+  {id:"robert",name:"Robert",role:"The Professor",col:"#3755D7",img:"https://d8j0ntlcm91z4.cloudfront.net/user_3LxoqJX4vkroFDfsJI7A76gV5qv/hf_20261112_142112_ba89da24-d52e-4916-a1ba-2fff2a456071.png",line:"Statistically, this was inevitable."},
+  {id:"allan",name:"Allan",role:"On schedule",col:"#503C3C",img:"https://d8j0ntlcm91z4.cloudfront.net/user_3LxoqJX4vkroFDfsJI7A76gV5qv/hf_20261112_140702_d433fdc3-19d4-400a-ba56-0a3a11a5988e.png",line:"Delivered on time."},
+  {id:"thomas",name:"Thomas",role:"Outdoorsman",col:"#5AAA78",img:"https://d8j0ntlcm91z4.cloudfront.net/user_3LxoqJX4vkroFDfsJI7A76gV5qv/hf_20261112_141714_e68ac1a6-15c3-496e-baf2-d2c59a854c08.png",line:"[ Subtitles not available ]"},
+  {id:"vittorio",name:"Vittorio",role:"The Boss",col:"#F0DCC8",ink:"#503C3C",img:"https://d8j0ntlcm91z4.cloudfront.net/user_3LxoqJX4vkroFDfsJI7A76gV5qv/hf_20261112_140804_720b42e2-1b86-48c1-a6e3-d47296a7c09c.png",line:"Il numero, per favore."},
+  {id:"nikolaj",name:"Nikolaj",role:"The AI guy",col:"#73A0E1",img:"https://d8j0ntlcm91z4.cloudfront.net/user_3LxoqJX4vkroFDfsJI7A76gV5qv/hf_20261112_140802_c796fd97-abb8-44e2-933a-591a77050f12.png",line:"The AI picked this one. I think."}
+];
+const ROUND_NAMES={1:"1 row",2:"2 rows",3:"Full plate"};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,r){for(let i=arr.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+/* Danish banko plate: 3 rows x 9 columns, 5 numbers per row, every column used; col 0 = 1-9, col 8 = 80-90 */
+function makePlate(id){
+  const r=rng(id*7919+SALT);
+  let rows;
+  for(;;){
+    rows=[0,1,2].map(()=>shuffle([0,1,2,3,4,5,6,7,8],r).slice(0,5));
+    const cnt=Array(9).fill(0);rows.forEach(rw=>rw.forEach(c=>cnt[c]++));
+    if(cnt.every(c=>c>0))break;
+  }
+  const g=[[],[],[]].map(()=>Array(9).fill(null));
+  for(let c=0;c<9;c++){
+    const lo=c===0?1:c*10,hi=c===8?90:c*10+9;
+    const pool=[];for(let x=lo;x<=hi;x++)pool.push(x);
+    const rIdx=[0,1,2].filter(i=>rows[i].includes(c));
+    const nums=shuffle(pool,r).slice(0,rIdx.length).sort((a,b)=>a-b);
+    rIdx.forEach((ri,k)=>g[ri][c]=nums[k]);
+  }
+  return g;
+}
+/* END-PLATE */
+const valid=n=>Number.isInteger(n)&&n>=1&&n<=PLATES;
+const faceHTML=h=>`<div class="face${h.img?" pic":""}" style="background:${h.col};color:${h.ink||"#fff"}"><span>${esc(h.name[0])}</span>${h.img?`<img src="${esc(h.img)}" alt="${esc(h.name)}" onerror="this.parentNode.classList.remove('pic');this.remove()">`:""}</div>`;
+
+/* LIST */
+function renderList(){
+  const mine=load("cpb-mine",0);
+  let s="";for(let i=1;i<=PLATES;i++)s+=`<li><a href="#plate-${i}" class="${i===mine?"mine":""}" aria-label="Plate ${i}">${i}</a></li>`;
+  $("nums").innerHTML=s;
+}
+
+/* PLATE */
+let cur=0,marks=[];
+function renderPlate(){
+  const g=makePlate(cur);
+  $("pgrid").innerHTML=g.flat().map(v=>v===null?`<div class="cell empty"></div>`:`<button class="cell${marks.includes(v)?" mark":""}" data-v="${v}" aria-pressed="${marks.includes(v)}"><span>${v}</span></button>`).join("");
+}
+$("pgrid").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-v]");if(!b)return;
+  const v=+b.dataset.v;
+  marks=marks.includes(v)?marks.filter(x=>x!==v):marks.concat(v);
+  save("cpb-p-"+cur,marks);renderPlate();
+});
+function twoStep(btn,label,fn){
+  let armed=false,t;
+  btn.addEventListener("click",()=>{
+    if(!armed){armed=true;btn.textContent="Tap again to confirm";btn.classList.add("warn");t=setTimeout(()=>{armed=false;btn.textContent=label;btn.classList.remove("warn")},3000);return}
+    clearTimeout(t);armed=false;btn.textContent=label;btn.classList.remove("warn");fn();
+  });
+}
+twoStep($("pclear"),"Clear marks",()=>{marks=[];save("cpb-p-"+cur,marks);renderPlate()});
+
+/* HOST */
+let H=load("cpb-host",{drawn:[],round:1,by:{}});
+if(!H.by)H.by={};
+$("panel").innerHTML=HOSTS.map(h=>`<div class="host-card" data-h="${h.id}">${faceHTML(h)}<b>${esc(h.name)}</b><span>${esc(h.role)}</span></div>`).join("");
+function renderHost(pop){
+  const last=H.drawn[H.drawn.length-1];
+  const ball=$("ball");ball.textContent=last??"\u2013";
+  if(pop){ball.classList.remove("pop");void ball.offsetWidth;ball.classList.add("pop")}
+  const who=last!=null?HOSTS.find(h=>h.id===H.by[last]):null;
+  $("caller").innerHTML=who?`${faceHTML(who)}<div class="quote">${esc(who.line)}</div>`:"";
+  document.querySelectorAll(".host-card").forEach(c=>c.classList.toggle("on",!!who&&c.dataset.h===who.id));
+  $("hmeta").textContent=(H.drawn.length?`${H.drawn.length} of 90 drawn`:"No numbers drawn yet")+` \u00b7 Round: ${ROUND_NAMES[H.round]}`;
+  let b="";for(let i=1;i<=90;i++)b+=`<button data-n="${i}" class="${i===last?"last":H.drawn.includes(i)?"d":""}" aria-pressed="${H.drawn.includes(i)}">${i}</button>`;
+  $("board").innerHTML=b;
+  document.querySelectorAll("#rounds button").forEach(x=>x.classList.toggle("on",+x.dataset.r===H.round));
+  if($("vplate").dataset.n)verify(+$("vplate").dataset.n);
+}
+function draw(n,host){
+  if(!(n>=1&&n<=90)){$("hmsg").textContent="Enter a number from 1 to 90.";return}
+  if(H.drawn.includes(n)){$("hmsg").textContent=`${n} is already drawn.`;return}
+  $("hmsg").textContent="";H.drawn.push(n);if(host)H.by[n]=host;save("cpb-host",H);renderHost(true);
+}
+$("hform").addEventListener("submit",e=>{e.preventDefault();draw(parseInt($("hin").value,10));$("hin").value="";$("hin").focus()});
+$("board").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-n]");if(!b)return;const n=+b.dataset.n;
+  if(H.drawn.includes(n)){H.drawn=H.drawn.filter(x=>x!==n);delete H.by[n];save("cpb-host",H);renderHost(false)}else draw(n);
+});
+let spinning=false;
+function randInt(max){try{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%max}catch(e){return Math.floor(Math.random()*max)}}
+$("rnd").addEventListener("click",()=>{
+  if(spinning)return;
+  const left=[];for(let i=1;i<=90;i++)if(!H.drawn.includes(i))left.push(i);
+  if(!left.length){$("hmsg").textContent="All 90 numbers are drawn.";return}
+  const pick=left[randInt(left.length)],host=HOSTS[randInt(HOSTS.length)].id;
+  const calm=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(calm){draw(pick,host);return}
+  spinning=true;$("rnd").disabled=true;const ball=$("ball");ball.classList.add("spin");$("caller").innerHTML="";
+  let k=0;const t=setInterval(()=>{ball.textContent=left[randInt(left.length)];
+    document.querySelectorAll(".host-card").forEach((c,i)=>c.classList.toggle("on",i===k%HOSTS.length));
+    if(++k>=14){clearInterval(t);ball.classList.remove("spin");spinning=false;$("rnd").disabled=false;draw(pick,host)}},85);
+});
+$("undo").addEventListener("click",()=>{const n=H.drawn.pop();delete H.by[n];save("cpb-host",H);renderHost(false)});
+twoStep($("reset"),"New game",()=>{H={drawn:[],round:1,by:{}};save("cpb-host",H);$("vplate").innerHTML="";delete $("vplate").dataset.n;renderHost(false)});
+$("rounds").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(!b)return;H.round=+b.dataset.r;save("cpb-host",H);renderHost(false)});
+
+function verify(n){
+  const out=$("vplate");
+  if(!valid(n)){out.innerHTML=`<p class="verdict no">There is no plate ${esc(isNaN(n)?"":n)}. Plates run from 1 to ${PLATES}.</p>`;delete out.dataset.n;return}
+  out.dataset.n=n;
+  const g=makePlate(n);
+  const full=g.filter(row=>row.every(v=>v===null||H.drawn.includes(v))).length;
+  const ok=full>=H.round;
+  const missing=g.flat().filter(v=>v!==null&&!H.drawn.includes(v)).length;
+  out.innerHTML=`<p class="verdict ${ok?"ok":"no"}">${ok?"BINGO! Plate "+n+" is valid":"Not yet: plate "+n}</p>
+  <p class="small">${full} complete row(s), this round needs ${H.round}. ${missing} number(s) on the plate not drawn yet. Blue = drawn.</p>
+  <div class="plate"><div class="grid">${g.flat().map(v=>v===null?`<div class="cell empty"></div>`:`<div class="cell${H.drawn.includes(v)?" hit":""}"><span>${v}</span></div>`).join("")}</div></div>`;
+}
+$("vform").addEventListener("submit",e=>{e.preventDefault();verify(parseInt($("vin").value,10))});
+
+/* ROUTER */
+function route(){
+  const h=location.hash.replace("#","");
+  let v="list";const m=h.match(/^plate-(\d+)$/);
+  if(m&&valid(+m[1])){v="plate";cur=+m[1];save("cpb-mine",cur);marks=load("cpb-p-"+cur,[]);$("pname").textContent="Plate "+cur;renderPlate()}
+  else if(h==="host"){v="host";renderHost(false)}
+  else renderList();
+  document.body.classList.toggle("host",v==="host");
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+route();
+}
+</script>
+</body>
+</html>
