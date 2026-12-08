@@ -106,6 +106,9 @@ body.host #v-host a{color:var(--sky)}
 .board button{aspect-ratio:1;border-radius:50%;border:0;background:#24357a;color:var(--ocean);font-weight:700;font-size:clamp(12px,1.7vw,24px);padding:0;font-variant-numeric:tabular-nums}
 .board button.d{background:var(--sky);color:var(--night)}
 .board button.last{background:var(--red);color:var(--white)}
+.fsbtn{background:transparent;color:var(--white);box-shadow:inset 0 0 0 2px var(--sky)}
+:fullscreen body.host .back,body.host.fs .back{display:none}
+body.host.fs{overflow-y:auto}
 .tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:flex-end}
 .tools .btn.ghost{background:transparent;color:var(--white);box-shadow:inset 0 0 0 2px var(--sky)}
 .tools .btn.warn{background:var(--red);box-shadow:none}
@@ -131,7 +134,7 @@ body.host #v-host a{color:var(--sky)}
 @media(max-width:520px){.stagebox{grid-template-columns:minmax(0,1fr);justify-items:center}}
 </style>
 <section class="view" id="v-host">
-  <div class="ptop"><div><a href="#">&larr; Plate list</a><h1>C&amp;P Bingo</h1></div></div>
+  <div class="ptop"><div><a href="#" class="back">&larr; Plate list</a><h1>C&amp;P Bingo</h1></div><button class="btn fsbtn" id="fs" type="button">Full screen</button></div>
   <div class="hwrap">
     <div>
       <div class="stagebox">
@@ -243,7 +246,7 @@ twoStep($("pclear"),"Clear marks",()=>{marks=[];save("cpb-p-"+cur,marks);renderP
 /* HOST */
 let H=load("cpb-host",{drawn:[],round:1,by:{}});
 if(!H.by)H.by={};
-$("panel").innerHTML=HOSTS.map(h=>`<div class="host-card" data-h="${h.id}">${faceHTML(h)}<b>${esc(h.name)}</b><span>${esc(h.role)}</span></div>`).join("");
+$("panel").innerHTML=HOSTS.map(h=>`<div class="host-card" data-h="${h.id}">${faceHTML(h)}<b>${esc(h.name)}</b></div>`).join("");
 function renderHost(pop){
   const last=H.drawn[H.drawn.length-1];
   const ball=$("ball");ball.textContent=last??"\u2013";
@@ -281,6 +284,16 @@ $("rnd").addEventListener("click",()=>{
     document.querySelectorAll(".host-card").forEach((c,i)=>c.classList.toggle("on",i===k%HOSTS.length));
     if(++k>=14){clearInterval(t);ball.classList.remove("spin");spinning=false;$("rnd").disabled=false;draw(pick,host)}},85);
 });
+function fsOn(){return !!(document.fullscreenElement||document.webkitFullscreenElement)}
+function fsSync(){const on=fsOn();$("fs").textContent=on?"Exit full screen":"Full screen";document.body.classList.toggle("fs",on)}
+$("fs").addEventListener("click",()=>{
+  const el=document.documentElement;
+  try{
+    if(fsOn()){(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+    else{const p=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(p&&p.catch)p.catch(()=>{$("hmsg").textContent="Full screen is blocked here. Press F11 instead."})}
+  }catch(e){$("hmsg").textContent="Full screen is blocked here. Press F11 instead."}
+});
+document.addEventListener("fullscreenchange",fsSync);document.addEventListener("webkitfullscreenchange",fsSync);
 $("undo").addEventListener("click",()=>{const n=H.drawn.pop();delete H.by[n];save("cpb-host",H);renderHost(false)});
 twoStep($("reset"),"New game",()=>{H={drawn:[],round:1,by:{}};save("cpb-host",H);$("vplate").innerHTML="";delete $("vplate").dataset.n;renderHost(false)});
 $("rounds").addEventListener("click",e=>{const b=e.target.closest("button[data-r]");if(!b)return;H.round=+b.dataset.r;save("cpb-host",H);renderHost(false)});
